@@ -168,16 +168,67 @@ impl Lang for Swift {
         out.into_inner()
     }
 
-    fn generate_globals(&self, _module: &ModuleDef) -> Vec<(String, String)> {
+    fn generate_globals(&self, module: &ModuleDef) -> Vec<(String, String)> {
         let mut out = CodeIndenter::new(String::new(), INDENT);
         print_auto_generated_file_comment(&mut out);
         writeln!(out, "import Foundation").unwrap();
         writeln!(out).unwrap();
-        writeln!(out, "public class SpacetimeDBClient {{").unwrap();
+        // RemoteTables
+        writeln!(out, "public class RemoteTables {{").unwrap();
         out.indent(1);
-        writeln!(out, "// TODO: Placeholder websocket wrapper").unwrap();
+        for table in super::util::iter_tables(module) {
+            let tbl_name_pascal = collect_case(Case::Pascal, table.name.name_segments());
+            let handle_type = format!("{}Row", tbl_name_pascal);
+            let prop_name = table.name.deref().to_case(Case::camel);
+            writeln!(out, "public var {prop_name}: [{handle_type}] = []").unwrap();
+            writeln!(out, "public func subscribeTo{tbl_name_pascal}() -> SubscriptionBuilder {{").unwrap();
+            out.indent(1);
+            writeln!(out, "return SubscriptionBuilder()").unwrap();
+            out.dedent(1);
+            writeln!(out, "}}").unwrap();
+        }
         out.dedent(1);
         writeln!(out, "}}").unwrap();
+
+        writeln!(out).unwrap();
+
+        // SubscriptionBuilder skeleton
+        writeln!(out, "public class SubscriptionBuilder {{").unwrap();
+        out.indent(1);
+        writeln!(out, "// TODO: build subscription query, filters, etc.").unwrap();
+        writeln!(out, "public func whereField(_ field: String, equals value: Any) -> Self {{ return self }}").unwrap();
+        writeln!(out, "public func build() {{ /* send subscription */ }}").unwrap();
+        out.dedent(1);
+        writeln!(out, "}}").unwrap();
+
+        writeln!(out).unwrap();
+
+        // RemoteReducers
+        writeln!(out, "public class RemoteReducers {{").unwrap();
+        out.indent(1);
+        for reducer in super::util::iter_reducers(module) {
+            let func_name = reducer.name.deref().to_case(Case::camel);
+            let args_type = collect_case(Case::Pascal, reducer.name.name_segments()) + "ReducerRequest";
+            writeln!(out, "public func {func_name}(_ args: {args_type}) {{").unwrap();
+            out.indent(1);
+            writeln!(out, "// TODO: send reducer request").unwrap();
+            out.dedent(1);
+            writeln!(out, "}}").unwrap();
+        }
+        out.dedent(1);
+        writeln!(out, "}}").unwrap();
+
+        writeln!(out).unwrap();
+
+        writeln!(out, "public class SpacetimeDBClient {{").unwrap();
+        out.indent(1);
+        writeln!(out, "public let tables = RemoteTables()").unwrap();
+        writeln!(out, "public let reducers = RemoteReducers()").unwrap();
+        writeln!(out).unwrap();
+        writeln!(out, "public init() {{ }}").unwrap();
+        out.dedent(1);
+        writeln!(out, "}}").unwrap();
+
         vec![("SpacetimeDBClient.swift".to_string(), out.into_inner())]
     }
 
