@@ -24,11 +24,13 @@ use clap::builder::PossibleValue;
 use std::collections::BTreeSet;
 use std::io::Read;
 use util::AUTO_GENERATED_PREFIX;
+use crate::generate::swift;
 
 mod code_indenter;
 pub mod csharp;
 pub mod rust;
 pub mod typescript;
+pub mod swift;
 mod util;
 
 pub fn cli() -> clap::Command {
@@ -145,6 +147,7 @@ pub async fn exec(config: Config, args: &clap::ArgMatches) -> anyhow::Result<()>
         }
         Language::Rust => &rust::Rust,
         Language::TypeScript => &typescript::TypeScript,
+        Language::Swift => &swift::Swift,
     };
 
     for (fname, code) in generate(module, lang)? {
@@ -215,17 +218,19 @@ pub enum Language {
     Csharp,
     TypeScript,
     Rust,
+    Swift,
 }
 
 impl clap::ValueEnum for Language {
     fn value_variants<'a>() -> &'a [Self] {
-        &[Self::Csharp, Self::TypeScript, Self::Rust]
+        &[Self::Csharp, Self::TypeScript, Self::Rust, Self::Swift]
     }
     fn to_possible_value(&self) -> Option<PossibleValue> {
         Some(match self {
             Self::Csharp => csharp::Csharp::clap_value(),
             Self::TypeScript => typescript::TypeScript::clap_value(),
             Self::Rust => rust::Rust::clap_value(),
+            Self::Swift => swift::Swift::clap_value(),
         })
     }
 }

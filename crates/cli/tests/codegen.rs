@@ -1,4 +1,4 @@
-use spacetimedb_cli::generate::{csharp::Csharp, extract_descriptions, generate, rust::Rust, typescript::TypeScript};
+use spacetimedb_cli::generate::{csharp::Csharp, extract_descriptions, generate, rust::Rust, typescript::TypeScript, swift::Swift};
 use spacetimedb_data_structures::map::HashMap;
 use spacetimedb_testing::modules::{CompilationMode, CompiledModule};
 use std::path::Path;
@@ -31,4 +31,5 @@ declare_tests! {
     test_codegen_csharp => Csharp { namespace: "SpacetimeDB" },
     test_codegen_typescript => TypeScript,
     test_codegen_rust => Rust,
+    test_codegen_swift => Swift,
 }
