@@ -9,6 +9,7 @@ use convert_case::{Case, Casing};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::fmt::Write;
+use std::ops::Deref;
 // use spacetimedb_lib::sats::AlgebraicTypeRef;
 use spacetimedb_schema::type_for_generate::{AlgebraicTypeDef, AlgebraicTypeUse, PrimitiveType};
 
@@ -60,19 +61,59 @@ impl Lang for Swift {
         Ok(())
     }
 
-    fn generate_type(&self, _module: &ModuleDef, typ: &TypeDef) -> String {
+    fn generate_type(&self, module: &ModuleDef, typ: &TypeDef) -> String {
+        use AlgebraicTypeDef::*;
+
         let mut out = CodeIndenter::new(String::new(), INDENT);
         print_auto_generated_file_comment(&mut out);
-        let name = collect_case(Case::Pascal, typ.name.name_segments());
-        // Placeholder implementation – mirror SATS definitions in future.
         writeln!(out, "import Foundation").unwrap();
         writeln!(out).unwrap();
-        writeln!(out, "// TODO: Replace placeholder with actual generated Swift type").unwrap();
-        writeln!(out, "public struct {name}: Codable {{}}").unwrap();
+
+        let name = collect_case(Case::Pascal, typ.name.name_segments());
+
+        match &module.typespace_for_generate()[typ.ty] {
+            Product(product) => {
+                writeln!(out, "public struct {name}: Codable {{").unwrap();
+                out.indent(1);
+                for (field_ident, field_ty) in &product.elements {
+                    let swift_field_name = field_ident.deref().to_case(Case::Camel);
+                    let swift_field_type = swift_type(module, field_ty);
+                    writeln!(out, "public var {swift_field_name}: {swift_field_type}").unwrap();
+                }
+                out.dedent(1);
+                writeln!(out, "}}").unwrap();
+            }
+            PlainEnum(plain_enum) => {
+                writeln!(out, "public enum {name}: String, Codable {{").unwrap();
+                out.indent(1);
+                for variant in &plain_enum.variants {
+                    let case_name = variant.deref().to_case(Case::Camel);
+                    writeln!(out, "case {case_name} = \"{variant}\"").unwrap();
+                }
+                out.dedent(1);
+                writeln!(out, "}}").unwrap();
+            }
+            Sum(sum) => {
+                writeln!(out, "public enum {name}: Codable {{").unwrap();
+                out.indent(1);
+                for (ident, variant_ty) in &sum.variants {
+                    let case_name = ident.deref().to_case(Case::Camel);
+                    if matches!(variant_ty, AlgebraicTypeUse::Unit) {
+                        writeln!(out, "case {case_name}").unwrap();
+                    } else {
+                        let swift_variant_type = swift_type(module, variant_ty);
+                        writeln!(out, "case {case_name}({swift_variant_type})").unwrap();
+                    }
+                }
+                out.dedent(1);
+                writeln!(out, "}}").unwrap();
+            }
+        }
+
         out.into_inner()
     }
 
-    fn generate_table(&self, _module: &ModuleDef, table: &TableDef) -> String {
+    fn generate_table(&self, module: &ModuleDef, table: &TableDef) -> String {
         let mut out = CodeIndenter::new(String::new(), INDENT);
         print_auto_generated_file_comment(&mut out);
         let row_name = collect_case(Case::Pascal, table.name.name_segments()) + "Row";
@@ -81,7 +122,17 @@ impl Lang for Swift {
         writeln!(out).unwrap();
         writeln!(out, "public struct {row_name}: Codable {{").unwrap();
         out.indent(1);
-        writeln!(out, "// TODO: Add fields").unwrap();
+
+        let product_def = module.typespace_for_generate()[table.product_type_ref]
+            .as_product()
+            .expect("table row must be product type");
+
+        for (field_ident, field_ty) in &product_def.elements {
+            let swift_field_name = field_ident.deref().to_case(Case::Camel);
+            let swift_field_type = swift_type(module, field_ty);
+            writeln!(out, "public var {swift_field_name}: {swift_field_type}").unwrap();
+        }
+
         out.dedent(1);
         writeln!(out, "}}").unwrap();
         writeln!(out).unwrap();
@@ -93,7 +144,7 @@ impl Lang for Swift {
         out.into_inner()
     }
 
-    fn generate_reducer(&self, _module: &ModuleDef, reducer: &ReducerDef) -> String {
+    fn generate_reducer(&self, module: &ModuleDef, reducer: &ReducerDef) -> String {
         let mut out = CodeIndenter::new(String::new(), INDENT);
         print_auto_generated_file_comment(&mut out);
         let name = collect_case(Case::Pascal, reducer.name.name_segments());
@@ -101,7 +152,11 @@ impl Lang for Swift {
         writeln!(out).unwrap();
         writeln!(out, "public struct {name}ReducerRequest: Codable {{").unwrap();
         out.indent(1);
-        writeln!(out, "// TODO: Add reducer arguments").unwrap();
+        for (arg_ident, arg_ty) in &reducer.params_for_generate.elements {
+            let swift_arg_name = arg_ident.deref().to_case(Case::Camel);
+            let swift_arg_type = swift_type(module, arg_ty);
+            writeln!(out, "public var {swift_arg_name}: {swift_arg_type}").unwrap();
+        }
         out.dedent(1);
         writeln!(out, "}}").unwrap();
         writeln!(out).unwrap();
