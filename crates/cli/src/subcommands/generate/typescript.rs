@@ -969,9 +969,10 @@ pub fn write_type<W: Write>(
         AlgebraicTypeUse::ConnectionId => write!(out, "ConnectionId")?,
         AlgebraicTypeUse::Timestamp => write!(out, "Timestamp")?,
         AlgebraicTypeUse::TimeDuration => write!(out, "TimeDuration")?,
-        AlgebraicTypeUse::ScheduleAt => {
-            write!(out, "AlgebraicType.createScheduleAtType()").unwrap();
-        }
+        AlgebraicTypeUse::ScheduleAt => write!(
+            out,
+            "{{ tag: \"Interval\", value: TimeDuration }} | {{ tag: \"Time\", value: Timestamp }}"
+        )?,
         AlgebraicTypeUse::Option(inner_ty) => {
             write_type(module, out, inner_ty, ref_prefix)?;
             write!(out, " | undefined")?;
