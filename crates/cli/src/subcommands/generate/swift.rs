@@ -8,7 +8,6 @@ use spacetimedb_schema::identifier::Identifier;
 use convert_case::{Case, Casing};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
-use std::fmt::Write;
 use std::ops::Deref;
 // use spacetimedb_lib::sats::AlgebraicTypeRef;
 use spacetimedb_schema::type_for_generate::{AlgebraicTypeDef, AlgebraicTypeUse, PrimitiveType};
@@ -17,7 +16,7 @@ const INDENT: &str = "    ";
 
 impl Lang for Swift {
     fn table_filename(&self, _module: &ModuleDef, table: &TableDef) -> String {
-        let name = collect_case(Case::Pascal, table.name.name_segments());
+        let name = collect_case(Case::Pascal, std::iter::once(&table.name));
         format!("{}Table.swift", name)
     }
 
@@ -27,7 +26,7 @@ impl Lang for Swift {
     }
 
     fn reducer_filename(&self, reducer_name: &Identifier) -> String {
-        let name = collect_case(Case::Pascal, reducer_name.name_segments());
+        let name = collect_case(Case::Pascal, std::iter::once(reducer_name));
         format!("{}Reducer.swift", name)
     }
 
@@ -116,8 +115,8 @@ impl Lang for Swift {
     fn generate_table(&self, module: &ModuleDef, table: &TableDef) -> String {
         let mut out = CodeIndenter::new(String::new(), INDENT);
         print_auto_generated_file_comment(&mut out);
-        let row_name = collect_case(Case::Pascal, table.name.name_segments()) + "Row";
-        let sub_name = collect_case(Case::Pascal, table.name.name_segments()) + "Subscription";
+        let row_name = collect_case(Case::Pascal, std::iter::once(&table.name)) + "Row";
+        let sub_name = collect_case(Case::Pascal, std::iter::once(&table.name)) + "Subscription";
         writeln!(out, "import Foundation").unwrap();
         writeln!(out).unwrap();
         writeln!(out, "public struct {row_name}: Codable {{").unwrap();
@@ -147,7 +146,7 @@ impl Lang for Swift {
     fn generate_reducer(&self, module: &ModuleDef, reducer: &ReducerDef) -> String {
         let mut out = CodeIndenter::new(String::new(), INDENT);
         print_auto_generated_file_comment(&mut out);
-        let name = collect_case(Case::Pascal, reducer.name.name_segments());
+        let name = collect_case(Case::Pascal, std::iter::once(&reducer.name));
         writeln!(out, "import Foundation").unwrap();
         writeln!(out).unwrap();
         writeln!(out, "public struct {name}ReducerRequest: Codable {{").unwrap();
@@ -177,9 +176,9 @@ impl Lang for Swift {
         writeln!(out, "public class RemoteTables {{").unwrap();
         out.indent(1);
         for table in super::util::iter_tables(module) {
-            let tbl_name_pascal = collect_case(Case::Pascal, table.name.name_segments());
+            let tbl_name_pascal = collect_case(Case::Pascal, std::iter::once(&table.name));
             let handle_type = format!("{}Row", tbl_name_pascal);
-            let prop_name = table.name.deref().to_case(Case::camel);
+            let prop_name = table.name.deref().to_case(Case::Camel);
             writeln!(out, "public var {prop_name}: [{handle_type}] = []").unwrap();
             writeln!(out, "public func subscribeTo{tbl_name_pascal}() -> SubscriptionBuilder {{").unwrap();
             out.indent(1);
@@ -207,8 +206,8 @@ impl Lang for Swift {
         writeln!(out, "public class RemoteReducers {{").unwrap();
         out.indent(1);
         for reducer in super::util::iter_reducers(module) {
-            let func_name = reducer.name.deref().to_case(Case::camel);
-            let args_type = collect_case(Case::Pascal, reducer.name.name_segments()) + "ReducerRequest";
+            let func_name = reducer.name.deref().to_case(Case::Camel);
+            let args_type = collect_case(Case::Pascal, std::iter::once(&reducer.name)) + "ReducerRequest";
             writeln!(out, "public func {func_name}(_ args: {args_type}) {{").unwrap();
             out.indent(1);
             writeln!(out, "// TODO: send reducer request").unwrap();
@@ -249,15 +248,22 @@ fn swift_type(module: &ModuleDef, ty: &AlgebraicTypeUse) -> String {
             PrimitiveType::U64 => "UInt64".into(),
             PrimitiveType::F32 => "Float".into(),
             PrimitiveType::F64 => "Double".into(),
+            _ => "Int".into(),
         },
         AlgebraicTypeUse::String => "String".into(),
         AlgebraicTypeUse::Option(inner) => format!("{}?", swift_type(module, inner)),
-        AlgebraicTypeUse::Vec(inner) => format!("[{}]", swift_type(module, inner)),
-        AlgebraicTypeUse::HashMap(k, v) => format!("[{}: {}]", swift_type(module, k), swift_type(module, v)),
-        AlgebraicTypeUse::Identity => "Identity".into(),
+        AlgebraicTypeUse::Array(inner) => format!("[{}]", swift_type(module, inner)),
+        AlgebraicTypeUse::ScheduleAt => "ScheduleAt".into(),
+        AlgebraicTypeUse::Timestamp => "Timestamp".into(),
+        AlgebraicTypeUse::TimeDuration => "TimeDuration".into(),
         AlgebraicTypeUse::ConnectionId => "ConnectionId".into(),
         AlgebraicTypeUse::Never => "Never".into(),
         AlgebraicTypeUse::Unit => "Void".into(),
-        AlgebraicTypeUse::Ref(r) => collect_case(Case::Pascal, module.type_def_from_ref(*r).unwrap().0.name_segments()),
+        AlgebraicTypeUse::Ref(r) => {
+            let type_def = module.type_def_from_ref(*r).unwrap();
+            collect_case(Case::Pascal, type_def.0.name_segments())
+        },
+        // Fallback for unhandled cases
+        _ => "Any".into(),
     }
 } 
