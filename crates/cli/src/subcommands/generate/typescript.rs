@@ -969,10 +969,9 @@ pub fn write_type<W: Write>(
         AlgebraicTypeUse::ConnectionId => write!(out, "ConnectionId")?,
         AlgebraicTypeUse::Timestamp => write!(out, "Timestamp")?,
         AlgebraicTypeUse::TimeDuration => write!(out, "TimeDuration")?,
-        AlgebraicTypeUse::ScheduleAt => write!(
-            out,
-            "{{ tag: \"Interval\", value: TimeDuration }} | {{ tag: \"Time\", value: Timestamp }}"
-        )?,
+        AlgebraicTypeUse::ScheduleAt => {
+            write!(out, "AlgebraicType.createScheduleAtType()").unwrap();
+        }
         AlgebraicTypeUse::Option(inner_ty) => {
             write_type(module, out, inner_ty, ref_prefix)?;
             write!(out, " | undefined")?;
@@ -1006,7 +1005,7 @@ pub fn write_type<W: Write>(
             if let Some(prefix) = ref_prefix {
                 write!(out, "{prefix}")?;
             }
-            write!(out, "{}", type_ref_name(module, *r))?;
+            write!(out, "{}", type_ref_name(module, *r)).unwrap();
         }
     }
     Ok(())
@@ -1019,32 +1018,48 @@ fn convert_algebraic_type<'a>(
     ref_prefix: &'a str,
 ) {
     match ty {
-        AlgebraicTypeUse::ScheduleAt => write!(out, "AlgebraicType.createScheduleAtType()"),
-        AlgebraicTypeUse::Identity => write!(out, "AlgebraicType.createIdentityType()"),
-        AlgebraicTypeUse::ConnectionId => write!(out, "AlgebraicType.createConnectionIdType()"),
-        AlgebraicTypeUse::Timestamp => write!(out, "AlgebraicType.createTimestampType()"),
-        AlgebraicTypeUse::TimeDuration => write!(out, "AlgebraicType.createTimeDurationType()"),
+        AlgebraicTypeUse::ScheduleAt => {
+            write!(out, "AlgebraicType.createScheduleAtType()").unwrap();
+        }
+        AlgebraicTypeUse::Identity => {
+            write!(out, "AlgebraicType.createIdentityType()").unwrap();
+        }
+        AlgebraicTypeUse::ConnectionId => {
+            write!(out, "AlgebraicType.createConnectionIdType()").unwrap();
+        }
+        AlgebraicTypeUse::Timestamp => {
+            write!(out, "AlgebraicType.createTimestampType()").unwrap();
+        }
+        AlgebraicTypeUse::TimeDuration => {
+            write!(out, "AlgebraicType.createTimeDurationType()").unwrap();
+        }
         AlgebraicTypeUse::Option(inner_ty) => {
             write!(out, "AlgebraicType.createOptionType(");
             convert_algebraic_type(module, out, inner_ty, ref_prefix);
-            write!(out, ")");
+            write!(out, ")").unwrap();
         }
         AlgebraicTypeUse::Array(ty) => {
             write!(out, "AlgebraicType.createArrayType(");
             convert_algebraic_type(module, out, ty, ref_prefix);
-            write!(out, ")");
+            write!(out, ")").unwrap();
         }
-        AlgebraicTypeUse::Ref(r) => write!(
-            out,
-            "{ref_prefix}{}.getTypeScriptAlgebraicType()",
-            type_ref_name(module, *r)
-        ),
+        AlgebraicTypeUse::Ref(r) => {
+            write!(
+                out,
+                "{ref_prefix}{}.getTypeScriptAlgebraicType()",
+                type_ref_name(module, *r)
+            ).unwrap();
+        }
         AlgebraicTypeUse::Primitive(prim) => {
-            write!(out, "AlgebraicType.create{prim:?}Type()");
+            write!(out, "AlgebraicType.create{prim:?}Type()").unwrap();
         }
-        AlgebraicTypeUse::Unit => write!(out, "AlgebraicType.createProductType([])"),
+        AlgebraicTypeUse::Unit => {
+            write!(out, "AlgebraicType.createProductType([])").unwrap();
+        }
         AlgebraicTypeUse::Never => unimplemented!(),
-        AlgebraicTypeUse::String => write!(out, "AlgebraicType.createStringType()"),
+        AlgebraicTypeUse::String => {
+            write!(out, "AlgebraicType.createStringType()").unwrap();
+        }
     }
 }
 
@@ -1062,7 +1077,7 @@ fn convert_sum_type<'a>(
         writeln!(out, "),");
     }
     out.dedent(1);
-    write!(out, "])")
+    write!(out, "])").unwrap();
 }
 
 fn convert_product_type<'a>(
@@ -1083,7 +1098,7 @@ fn convert_product_type<'a>(
         writeln!(out, "),");
     }
     out.dedent(1);
-    write!(out, "])")
+    write!(out, "])").unwrap();
 }
 
 /// Print imports for each of the `imports`.

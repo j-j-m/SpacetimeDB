@@ -848,7 +848,7 @@ fn print_module_reexports(module: &ModuleDef, out: &mut Indenter) {
     for ty in iter_types(module) {
         let mod_name = type_module_name(&ty.name);
         let type_name = collect_case(Case::Pascal, ty.name.name_segments());
-        writeln!(out, "pub use {mod_name}::{type_name};")
+        writeln!(out, "pub use {mod_name}::{type_name};").unwrap();
     }
     for table in iter_tables(module) {
         let mod_name = table_module_name(&table.name);
@@ -857,7 +857,7 @@ fn print_module_reexports(module: &ModuleDef, out: &mut Indenter) {
         // - The insert, delete and possibly update callback ids.
         // We do not want:
         // - The table handle.
-        writeln!(out, "pub use {mod_name}::*;");
+        writeln!(out, "pub use {mod_name}::*;").unwrap();
     }
     for reducer in iter_reducers(module) {
         let mod_name = reducer_module_name(&reducer.name);
@@ -867,7 +867,7 @@ fn print_module_reexports(module: &ModuleDef, out: &mut Indenter) {
         writeln!(
             out,
             "pub use {mod_name}::{{{reducer_trait_name}, {flags_trait_name}, {callback_id_name}}};"
-        );
+        ).unwrap();
     }
 }
 
