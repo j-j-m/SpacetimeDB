@@ -24,7 +24,6 @@ use clap::builder::PossibleValue;
 use std::collections::BTreeSet;
 use std::io::Read;
 use util::AUTO_GENERATED_PREFIX;
-use crate::generate::swift;
 
 mod code_indenter;
 pub mod csharp;
