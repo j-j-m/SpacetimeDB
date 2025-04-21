@@ -285,6 +285,7 @@ You can write SpacetimeDB modules in several popular languages, with more to com
 - [Rust](https://spacetimedb.com/docs/sdks/rust/quickstart)
 - [C#](https://spacetimedb.com/docs/sdks/c-sharp/quickstart)
 - [Typescript](https://spacetimedb.com/docs/sdks/typescript/quickstart)
+- [Swift](https://spacetimedb.com/docs/sdks/swift/quickstart)
 
 ## License
 
